@@ -1,1 +1,92 @@
+name: Build OnePlus 7 OOS12.1 4.14.180 KSU-Next kernel
+
+# OnePlus 7 (guacamoleb) / ColorOS 12.1 H.40 (OOS12.1 firmware), kernel 4.14.180-perf+.
+# Base: OnePlusOSS oneplus/sm8150_s_12.1_op7pro  +  KernelSU-Next legacy (manual hooks + selinux_hide).
+# Uname/build-time strings are forced to the exact stock ColorOS H.40 values so
+# `uname(2)`, `uname -r`, `/proc/version` match stock (Tampered-kernel mitigation).
+#
+# Run: Actions -> "Build OnePlus 7 OOS12.1 4.14.180 KSU-Next kernel" -> Run workflow
+# Outputs (artifact "ksu-oos12.1-image"): Image, out/.config, build.log, anykernel zip.
+# Then locally: py build/scripts/boottool.py repack boot_h40.img Image boot_ksu.img
+#               fastboot flash boot_a boot_ksu.img   (or flash the AnyKernel3 zip from stock boot)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Unpack build scripts
+        run: |
+          unzip -o build.zip
+          test -f build/scripts/build-ksu-oos12.sh
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /opt/ghc /usr/local/share/boost /usr/share/dotnet "$AGENT_TOOLSDIRECTORY" 2>/dev/null || true
+          sudo apt-get update -y
+          sudo apt-get install -y bc build-essential libncurses5-dev libssl-dev xz-utils git bison flex libelf-dev python3 zip unzip ccache ca-certificates cpio device-tree-compiler
+
+      - name: Clone OnePlusOSS OOS12.1 kernel + vendor (4.14.180)
+        run: |
+          git clone --depth=1 -b oneplus/sm8150_s_12.1_op7pro https://github.com/OnePlusOSS/android_kernel_oneplus_sm8150 kernel
+          git clone --depth=1 -b oneplus/sm8150_s_12.1_op7pro https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8150 modules-repo
+          mv modules-repo/vendor vendor
+          test -d vendor/oplus/kernel/oplus_performance/oplus_foreground_io_opt
+          # OOS12.1 source has symlinks like ../../../vendor/... (3 levels up from driver dir -> sibling of kernel/)
+          test -e kernel/block/oplus_foreground_io_opt
+          grep -E '^VERSION|^PATCHLEVEL|^SUBLEVEL' kernel/Makefile
+
+      - name: Clone KernelSU-Next legacy (full history for version count)
+        run: |
+          git clone -b legacy https://github.com/rifsxd/KernelSU-Next KernelSU-Next
+          cd KernelSU-Next
+          git fetch --tags --unshallow 2>/dev/null || true
+          echo "KSU commits: $(git rev-list --count HEAD)  tag: $(git describe --tags --abbrev=0 2>/dev/null || echo none)"
+
+      - name: Clone toolchains (clang r383902b = stock generation; GCC 4.9 binutils 2.27)
+        run: |
+          git clone --depth=1 https://github.com/Minha-D/clang-r383902b clang
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 gcc-64
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 gcc-32
+          clang/bin/clang --version | head -1
+          gcc-64/bin/aarch64-linux-android-gcc --version | head -1
+
+      - name: Build kernel (KSU-Next legacy, manual hooks, selinux_hide, stock uname)
+        run: |
+          WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
+
+      - name: Package AnyKernel3 (optional recovery flash)
+        run: |
+          git clone --depth=1 -b oneplus7 https://github.com/snowwolf725/AnyKernel3 anykernel
+          rm -rf anykernel/.git
+          cp kernel/out/arch/arm64/boot/Image anykernel/Image
+          ( cd anykernel && zip -r9 ../OP7-OOS12.1-KSUNext-manualhooks.zip * )
+          ls -l OP7-OOS12.1-KSUNext-manualhooks.zip
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ksu-oos12.1-image
+          path: |
+            kernel/out/arch/arm64/boot/Image
+            kernel/out/.config
+            build.log
+            OP7-OOS12.1-KSUNext-manualhooks.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
 
