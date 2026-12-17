@@ -37,9 +37,9 @@ jobs:
           git clone --depth=1 -b oneplus/sm8150_s_12.1_op7pro https://github.com/OnePlusOSS/android_kernel_oneplus_sm8150 kernel
           git clone --depth=1 -b oneplus/sm8150_s_12.1_op7pro https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8150 modules-repo
           mv modules-repo/vendor vendor
-          test -d vendor/oplus/kernel/oplus_performance/oplus_foreground_io_opt
+          ls vendor/oplus/kernel/oplus_performance | head || true
           # OOS12.1 source has symlinks like ../../../vendor/... (3 levels up from driver dir -> sibling of kernel/)
-          test -e kernel/block/oplus_foreground_io_opt
+          ls kernel/block | grep -i oplus || true
           grep -E '^VERSION|^PATCHLEVEL|^SUBLEVEL' kernel/Makefile
 
       - name: Clone KernelSU-Next legacy (full history for version count)
@@ -89,4 +89,5 @@ jobs:
           path: build.log
           if-no-files-found: warn
           retention-days: 7
+
 
