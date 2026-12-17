@@ -1,7 +1,9 @@
 name: Build OnePlus 7 OOS12.1 4.14.180 KSU-Next kernel
 
 # OnePlus 7 (guacamoleb) / ColorOS 12.1 H.40 (OOS12.1 firmware), kernel 4.14.180-perf+.
-# Base: OnePlusOSS oneplus/sm8150_s_12.1_op7pro  +  KernelSU-Next legacy (manual hooks + selinux_hide).
+# Base: OnePlusOSS oneplus/sm8150_s_12.1_op7pro  +  KernelSU-Next legacy (manual hooks).
+# diag-v2 profile: KSU pinned dd074bc (3-arg manual-hook ABI), allow_shell backported,
+# selinux_hide init disabled, OPLUS_FG_IO_OPT/NFC/MOTOR/JANK_INFO off.
 # Uname/build-time strings are forced to the exact stock ColorOS H.40 values so
 # `uname(2)`, `uname -r`, `/proc/version` match stock (Tampered-kernel mitigation).
 #
@@ -43,11 +45,17 @@ jobs:
           readlink -f kernel/block/oplus_foreground_io_opt || true
           grep -E '^VERSION|^PATCHLEVEL|^SUBLEVEL' kernel/Makefile
 
-      - name: Clone KernelSU-Next legacy (full history for version count)
+      - name: Clone KernelSU-Next legacy (PINNED dd074bc = pre-2026-09-23 dev-sync)
         run: |
+          # dd074bc = 17 commits on top of v3.2.0-legacy (2026-09-20); this is the
+          # state the manual-hooks patch (3-arg ksu_handle_setresuid) was written
+          # for, and the state of the known-good guacamoleb-ksun-ref build.
+          # Newer legacy (>= 48972b9, 2026-09-23) changed the manual-hook ABI.
           git clone -b legacy https://github.com/rifsxd/KernelSU-Next KernelSU-Next
           cd KernelSU-Next
-          git fetch --tags --unshallow 2>/dev/null || true
+          git fetch --tags 2>/dev/null || true
+          git checkout -q dd074bc6c4b33ca4cdf7da05838c71a26ebd6a66
+          echo "KSU HEAD: $(git log -1 --format='%H %ad %s')"
           echo "KSU commits: $(git rev-list --count HEAD)  tag: $(git describe --tags --abbrev=0 2>/dev/null || echo none)"
 
       - name: Clone toolchains (clang r383902b = stock generation; GCC 4.9 binutils 2.27)
@@ -58,7 +66,7 @@ jobs:
           clang/bin/clang --version | head -1
           gcc-64/bin/aarch64-linux-android-gcc --version | head -1
 
-      - name: Build kernel (KSU-Next legacy, manual hooks, selinux_hide, stock uname)
+      - name: Build kernel (diag-v2: pinned legacy dd074bc, manual hooks, selinux_hide off, OPLUS extras off)
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
 
@@ -78,6 +86,7 @@ jobs:
             kernel/out/arch/arm64/boot/Image
             kernel/out/.config
             build.log
+            prep.log
             OP7-OOS12.1-KSUNext-manualhooks.zip
           if-no-files-found: error
           retention-days: 30
@@ -87,7 +96,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            prep.log
           if-no-files-found: warn
           retention-days: 7
 
