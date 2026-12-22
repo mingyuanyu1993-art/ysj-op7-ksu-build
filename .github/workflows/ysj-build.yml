@@ -66,7 +66,9 @@ jobs:
           clang/bin/clang --version | head -1
           gcc-64/bin/aarch64-linux-android-gcc --version | head -1
 
-      - name: Build kernel (diag-v2 pinned legacy dd074bc, manual hooks, selinux_hide off, OPLUS extras off)
+      - name: Build kernel (V6 dd074bc, selinux_hide ON, AVC/selinuxfs hooks SKIPPED)
+        env:
+          KSU_SKIP_AVC: "1"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
 
