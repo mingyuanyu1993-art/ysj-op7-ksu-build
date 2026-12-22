@@ -51,14 +51,14 @@ jobs:
           # state the manual-hooks patch (3-arg ksu_handle_setresuid) was written
           # for, and the state of the known-good guacamoleb-ksun-ref build.
           # Newer legacy (>= 48972b9, 2026-09-23) changed the manual-hook ABI.
-          git clone -b legacy https://github.com/rifsxd/KernelSU-Next KernelSU-Next
+          git clone -b legacy-susfs-v2 https://github.com/sidex15/KernelSU-Next KernelSU-Next
           cd KernelSU-Next
           git fetch --tags 2>/dev/null || true
           git checkout -q dd074bc6c4b33ca4cdf7da05838c71a26ebd6a66
           echo "KSU HEAD: $(git log -1 --format='%H %ad %s')"
           echo "KSU commits: $(git rev-list --count HEAD)  tag: $(git describe --tags --abbrev=0 2>/dev/null || echo none)"
 
-      - name: Clone toolchains (clang r383902b = stock generation; GCC 4.9 binutils 2.27)
+      - name: Apply SUSFS kernel patches (v1.5.x 4.14)\n        run: |\n          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git susfs\n          cp susfs/kernel_patches/fs/* kernel/fs/\n          cp susfs/kernel_patches/include/linux/* kernel/include/linux/\n          ( cd kernel && patch -p1 --forward --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.14.patch )\n\n      - name: Clone toolchains (clang r383902b = stock generation; GCC 4.9 binutils 2.27)
         run: |
           git clone --depth=1 https://github.com/Minha-D/clang-r383902b clang
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 gcc-64
@@ -68,7 +68,8 @@ jobs:
 
       - name: Build kernel (V6 dd074bc, selinux_hide ON, slow_avc_audit spoof ONLY)
         env:
-          KSU_HOOK_MODE: "avc"
+          KSU_HOOK_MODE: "none"
+          KSU_PROFILE: "auto"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
 
