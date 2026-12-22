@@ -66,8 +66,9 @@ jobs:
           clang/bin/clang --version | head -1
           gcc-64/bin/aarch64-linux-android-gcc --version | head -1
 
-      - name: Build kernel (V6 dd074bc, selinux_hide ON, AVC/selinuxfs hooks SKIPPED)
+      - name: Build kernel (KSU head 194a4d0, newer selinux_hide, AVC/selinuxfs hooks SKIPPED)
         env:
+          KSU_PROFILE: "head"
           KSU_SKIP_AVC: "1"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
