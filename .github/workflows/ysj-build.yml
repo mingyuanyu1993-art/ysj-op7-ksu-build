@@ -77,7 +77,7 @@ jobs:
           KSU_HOOK_MODE: "none"
           KSU_SKIP_V6: "1"
           KSU_OLD: "1"
-          JOBS: "2"
+          JOBS: "1"
           KSU_PROFILE: "auto"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
