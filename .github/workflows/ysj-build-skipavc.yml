@@ -37,7 +37,7 @@ jobs:
 
       - name: Unpack build scripts
         run: |
-          unzip -o build-skipavc.zip
+          unzip -o build.zip
           test -f build/scripts/build-ksu-oos12.sh
 
       - name: Free disk space
