@@ -25,7 +25,7 @@ jobs:
 
       - name: Unpack build scripts
         run: |
-          unzip -o build-skipavc.zip
+          unzip -o build-hookmode.zip
           test -f build/scripts/build-ksu-oos12.sh
 
       - name: Free disk space
@@ -66,10 +66,9 @@ jobs:
           clang/bin/clang --version | head -1
           gcc-64/bin/aarch64-linux-android-gcc --version | head -1
 
-      - name: Build kernel (KSU head 194a4d0, newer selinux_hide, AVC/selinuxfs hooks SKIPPED)
+      - name: Build kernel (V6 dd074bc, selinux_hide ON, selinuxfs filter ONLY)
         env:
-          KSU_PROFILE: "head"
-          KSU_SKIP_AVC: "1"
+          KSU_HOOK_MODE: "selinuxfs"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
 
