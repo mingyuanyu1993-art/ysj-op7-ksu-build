@@ -25,7 +25,7 @@ jobs:
 
       - name: Unpack build scripts
         run: |
-          unzip -o build-hookmode.zip
+          unzip -o build-oldkususfs.zip
           test -f build/scripts/build-ksu-oos12.sh
 
       - name: Free disk space
@@ -51,7 +51,7 @@ jobs:
           # state the manual-hooks patch (3-arg ksu_handle_setresuid) was written
           # for, and the state of the known-good guacamoleb-ksun-ref build.
           # Newer legacy (>= 48972b9, 2026-09-23) changed the manual-hook ABI.
-          git clone -b legacy-susfs-v2 https://github.com/sidex15/KernelSU-Next KernelSU-Next
+          git clone -b next-susfs_v1.5.5-v1.5.7 https://github.com/sidex15/KernelSU-Next KernelSU-Next
           cd KernelSU-Next
           git fetch --tags 2>/dev/null || true
           echo "KSU HEAD: $(git log -1 --format='%H %ad %s')"
@@ -76,6 +76,7 @@ jobs:
         env:
           KSU_HOOK_MODE: "none"
           KSU_SKIP_V6: "1"
+          KSU_OLD: "1"
           KSU_PROFILE: "auto"
         run: |
           WS="$GITHUB_WORKSPACE" bash build/scripts/build-ksu-oos12.sh
