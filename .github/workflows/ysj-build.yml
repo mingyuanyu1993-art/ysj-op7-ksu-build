@@ -61,6 +61,9 @@ jobs:
         run: |
           curl -sSL -o susfs-0002.patch https://raw.githubusercontent.com/mingyuanyu1993-art/ysj-op7-ksu-build/main/susfs-0002.patch
           ( cd kernel && patch -p1 --forward --fuzz=3 < ../susfs-0002.patch ) || true
+          sed -i "1i #define CL_SUSFS_COPY_MNT_NS 0x1000000" kernel/fs/namespace.c
+          sed -i "1i #define DEFAULT_SUS_MNT_GROUP_ID 1000" kernel/fs/namespace.c
+          sed -i "1i #define INODE_STATE_SUS_MOUNT BIT(25)" kernel/fs/namespace.c
           # ensure SUSFS 1.5.5 compatibility definitions exist even if a namespace hunk was rejected
           grep -q "CL_SUSFS_COPY_MNT_NS" kernel/fs/namespace.c || sed -i "/#include <linux\/mount.h>/a #define CL_SUSFS_COPY_MNT_NS 0x1000000" kernel/fs/namespace.c
           grep -q "DEFAULT_SUS_MNT_GROUP_ID" kernel/include/linux/susfs_def.h || echo "#define DEFAULT_SUS_MNT_GROUP_ID 1000" >> kernel/include/linux/susfs_def.h
