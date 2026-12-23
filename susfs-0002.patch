@@ -228,14 +228,15 @@ index a5bc1e8d4641..ca02662a123b 100644
  	return dentry;
  }
  
-@@ -1799,6 +1836,12 @@ static struct dentry *lookup_slow(const struct qstr *name,
+@@ -1799,6 +1836,13 @@ static struct dentry *lookup_slow(const struct qstr *name,
  			dentry = old;
  		}
  	}
 +#ifdef CONFIG_KSU_SUSFS_SUS_PATH
 +	if (!IS_ERR(dentry) && dentry->d_inode && unlikely(dentry->d_inode->i_state & INODE_STATE_SUS_PATH) && likely(current->susfs_task_state & TASK_STRUCT_NON_ROOT_USER_APP_PROC)) {
 +		dput(dentry);
-+		return ERR_PTR(-ENOENT);
++		dentry = ERR_PTR(-ENOENT);
++		goto out;
 +	}
 +#endif
  out:
