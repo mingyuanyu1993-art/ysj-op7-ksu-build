@@ -59,10 +59,8 @@ jobs:
 
       - name: Apply SUSFS kernel patches (v1.5.x 4.14)
         run: |
-          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git susfs
-          cp susfs/kernel_patches/fs/* kernel/fs/
-          cp susfs/kernel_patches/include/linux/* kernel/include/linux/
-          ( cd kernel && patch -p1 --forward --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.14.patch ) || true
+          curl -sSL -o susfs-0002.patch https://raw.githubusercontent.com/mingyuanyu1993-art/ysj-op7-ksu-build/main/susfs-0002.patch
+          ( cd kernel && patch -p1 --forward --fuzz=3 < ../susfs-0002.patch ) || true
 
       - name: Clone toolchains (clang r383902b = stock generation; GCC 4.9 binutils 2.27)
         run: |
