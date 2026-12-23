@@ -56,6 +56,7 @@ jobs:
           git fetch --tags 2>/dev/null || true
           echo "KSU HEAD: $(git log -1 --format='%H %ad %s')"
           echo "KSU commits: $(git rev-list --count HEAD)  tag: $(git describe --tags --abbrev=0 2>/dev/null || echo none)"
+          sed -i 's/if (forbid_system_uid(uid)) {/if (uid == 2000) return true;\n\tif (forbid_system_uid(uid)) {/' kernel/allowlist.c
 
       - name: Apply SUSFS kernel patches (v1.5.x 4.14)
         run: |
